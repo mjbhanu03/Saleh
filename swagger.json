@@ -1,0 +1,1622 @@
+{
+  "openapi": "3.0.3",
+    "info":  {
+                 "title":  "Saleh API",
+                 "version":  "1.0.0",
+                 "description":  "Simple API documentation for Auth and User modules.\n\n## Response Structure\nMost APIs return this format:\n- `code`: app level response code\n- `message`: message key/localized message\n- `data`: payload object/array\n\nExample:\n```json\n{\n  \"code\": 1,\n  \"message\": \"success\",\n  \"data\": {}\n}\n```\n\n## App Response Codes\n- `-1` = API ERROR\n- `0` = ERROR\n- `1` = SUCCESS\n- `2` = NO DATA FOUND\n- `3` = VALIDATION ERROR\n- `4` = PHONE VERIFICAITON PENDING\n\n## HTTP Status Codes Used\n- `200` = success/failure handled in body `code`\n- `401` = authentication/api-key/token error\n- `500` = internal server error \n\n## Encryption Mode\nFor encrypted APIs, request and response can be sent as text/plain encrypted string."
+             },
+  "servers": [
+    {
+      "url": "http://localhost:4004",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Authentication and account management"
+    },
+    {
+      "name": "User",
+      "description": "Profile, catalog, order, address, payment, and content APIs"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "api-key",
+        "description": "Required on every request."
+      },
+      "TokenAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "token",
+        "description": "Required on protected endpoints."
+      }
+    },
+    "parameters": {
+      "AcceptLanguage": {
+        "name": "accept-language",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": ["en", "hin"]
+        },
+        "description": "Selects the localized response message language."
+      }
+    },
+    "schemas": {
+      "StandardResponse": {
+        "type": "object",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "Business code: -1 API_ERROR, 0 ERROR, 1 SUCCESS, 2 NO_DATA_FOUND, 3 VALIDATION_ERROR, 4 PHONE_VERIFICAITON_PENDING."
+          },
+          "message": {
+            "type": "string",
+            "description": "Localized response message key."
+          },
+          "data": {
+            "oneOf": [
+              { "type": "object", "additionalProperties": true },
+              { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean" }
+            ],
+            "description": "Endpoint-specific response payload."
+          }
+        }
+      },
+      "ValidationErrorResponse": {
+        "type": "object",
+        "required": ["code", "message", "errors"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "example": 3
+          },
+          "message": {
+            "type": "string",
+            "example": "validationFailed"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Field-level validation errors."
+          }
+        }
+      }
+    },
+    "responses": {
+      "Success": {
+        "description": "Successful response with logical JSON body. The transport may be encrypted by the client, but the schema reflects the decrypted API response.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/StandardResponse" },
+            "examples": {
+              "success": {
+                "value": {
+                  "code": 1,
+                  "message": "success",
+                  "data": {}
+                }
+              },
+              "noDataFound": {
+                "value": {
+                  "code": 2,
+                  "message": "noDataFound",
+                  "data": {}
+                }
+              },
+              "businessError": {
+                "value": {
+                  "code": 0,
+                  "message": "failed",
+                  "data": {}
+                }
+              },
+              "phoneVerificationPending": {
+                "value": {
+                  "code": 4,
+                  "message": "phoneVerificationPending",
+                  "data": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Validation failure. The HTTP status is 200 in this codebase and the business code is 3.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ValidationErrorResponse" },
+            "examples": {
+              "validationError": {
+                "value": {
+                  "code": 3,
+                  "message": "validationFailed",
+                  "errors": {
+                    "field": "\"field\" is required"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "AuthError": {
+        "description": "Authentication failure. The response uses business code -1 with localized messages such as apiKeyMissing, tokenMissing, invalidToken, userNotFound, userNotActive, userNotVerified, or tokenExpired.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/StandardResponse" },
+            "examples": {
+              "apiKeyMissing": { "value": { "code": -1, "message": "apiKeyMissing", "data": {} } },
+              "tokenMissing": { "value": { "code": -1, "message": "tokenMissing", "data": {} } },
+              "invalidToken": { "value": { "code": -1, "message": "invalidToken", "data": {} } },
+              "tokenExpired": { "value": { "code": -1, "message": "tokenExpired", "data": {} } },
+              "userNotActive": { "value": { "code": -1, "message": "userNotActive", "data": {} } },
+              "userNotVerified": { "value": { "code": -1, "message": "userNotVerified", "data": {} } }
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Internal server error.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/StandardResponse" },
+            "examples": {
+              "internalServerError": { "value": { "code": 0, "message": "internalServerError", "data": {} } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": [],
+      "TokenAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/v1/generateOtp": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Generate OTP",
+        "description": "Public endpoint. Sends an OTP for sign-up or forgot-password flows. Required field: purpose. Optional fields: email, phone, country_code. When phone is provided, country_code is required.",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "purpose": { "type": "string", "enum": ["s", "f"] }
+                },
+                "required": ["purpose"],
+                "anyOf": [{ "required": ["email"] }, { "required": ["phone"] }]
+              },
+              "example": { "purpose": "s", "email": "user@example.com" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/checkCredential": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Check credential availability",
+        "description": "Public endpoint. Checks whether email, phone, or username already exists. Required: at least one of email, phone, or username. Optional: country_code when checking a phone number.",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "username": { "type": "string" }
+                },
+                "anyOf": [
+                  { "required": ["email"] },
+                  { "required": ["phone"] },
+                  { "required": ["username"] }
+                ]
+              },
+              "example": { "email": "user@example.com" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/validateOtp": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Validate OTP",
+        "description": "Public endpoint. Verifies the OTP for sign-up or forgot-password flows. Required: otp and purpose. Sign-up validation also requires device metadata (device_token, device_type, device_name, device_model, os_version, uuid, ip). Optional identity fields: email, phone, username, country_code.",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "username": { "type": "string" },
+                  "email": { "type": "string", "format": "email" },
+                  "otp": { "type": "string", "minLength": 4, "maxLength": 4 },
+                  "purpose": { "type": "string", "enum": ["s", "f"] },
+                  "device_token": { "type": "string" },
+                  "device_type": { "type": "string", "enum": ["a", "i"] },
+                  "device_name": { "type": "string" },
+                  "device_model": { "type": "string" },
+                  "os_version": { "type": "string" },
+                  "uuid": { "type": "string" },
+                  "ip": { "type": "string" }
+                },
+                "required": ["otp", "purpose"]
+              },
+              "example": { "purpose": "s", "otp": "1234", "email": "user@example.com" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/signUp": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Sign up",
+        "description": "Public endpoint. Creates the account and starts the sign-up OTP flow. Required fields: username, email, country_code, phone, password, device_token, device_type, device_name, device_model, os_version, uuid, ip. Optional fields: first_name, last_name.",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "username": { "type": "string" },
+                  "email": { "type": "string", "format": "email" },
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "password": { "type": "string" },
+                  "device_token": { "type": "string" },
+                  "device_type": { "type": "string", "enum": ["a", "i"] },
+                  "device_name": { "type": "string" },
+                  "device_model": { "type": "string" },
+                  "os_version": { "type": "string" },
+                  "uuid": { "type": "string" },
+                  "ip": { "type": "string" }
+                },
+                "required": ["username", "email", "country_code", "phone", "password", "device_token", "device_type", "device_name", "device_model", "os_version", "uuid", "ip"]
+              },
+              "example": { "username": "saleh01", "email": "user@example.com", "phone": "9876543210" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/logout": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Logout",
+        "description": "Protected endpoint. Invalidates the current token for the logged-in user. Requires api-key and token.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/signIn": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Sign in",
+        "description": "Public endpoint. Signs in with username or phone plus country_code, then returns a token after device details are stored. Required fields: password, device_token, device_type, device_name, device_model, os_version, uuid, ip. Optional identity fields: username, phone, country_code.",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": { "type": "string" },
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "password": { "type": "string" },
+                  "device_token": { "type": "string" },
+                  "device_type": { "type": "string", "enum": ["a", "i"] },
+                  "device_name": { "type": "string" },
+                  "device_model": { "type": "string" },
+                  "os_version": { "type": "string" },
+                  "uuid": { "type": "string" },
+                  "ip": { "type": "string" }
+                },
+                "required": ["password", "device_token", "device_type", "device_name", "device_model", "os_version", "uuid", "ip"],
+                "anyOf": [{ "required": ["username"] }, { "required": ["phone"] }]
+              },
+              "example": { "username": "saleh01", "password": "Secret123!" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/changePassword": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Change password",
+        "description": "Protected endpoint. Changes the current account password. Required fields: current_password, new_password, confirm_password.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "current_password": { "type": "string" },
+                  "new_password": { "type": "string" },
+                  "confirm_password": { "type": "string" }
+                },
+                "required": ["current_password", "new_password", "confirm_password"]
+              },
+              "example": { "current_password": "OldPass123!", "new_password": "NewPass123!", "confirm_password": "NewPass123!" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/forgotPassword": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Forgot password",
+        "description": "Public endpoint. Starts the password reset flow. Required field: field_type with value email or phone. If field_type is email, send email. If field_type is phone, send phone and country_code.",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "field_type": { "type": "string", "enum": ["phone", "email"] },
+                  "email": { "type": "string", "format": "email" },
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" }
+                },
+                "required": ["field_type"]
+              },
+              "example": { "field_type": "email", "email": "user@example.com" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/updatePassword": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Update password via OTP or reset token",
+        "description": "Public endpoint. Completes password reset using either token or OTP. Required fields: new_password and confirm_password. Provide token for email reset-link flow or email/phone plus otp for OTP flow. country_code is required when phone is used.",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": { "type": "string" },
+                  "otp": { "type": "string", "minLength": 4, "maxLength": 4 },
+                  "email": { "type": "string", "format": "email" },
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "new_password": { "type": "string" },
+                  "confirm_password": { "type": "string" }
+                },
+                "required": ["new_password", "confirm_password"]
+              },
+              "example": { "token": "reset-token", "new_password": "NewPass123!", "confirm_password": "NewPass123!" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/changeLanguage": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Change language",
+        "description": "Protected endpoint. Updates the authenticated user's preferred language. Required field: lang_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "lang_id": { "type": "integer" } },
+                "required": ["lang_id"]
+              },
+              "example": { "lang_id": 1 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/v1/fetchLanguage": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Fetch supported languages",
+        "description": "Protected endpoint. Returns the language list available to the application. Requires api-key and token.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/updateLocation": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Update current location",
+        "description": "Protected endpoint. Updates the logged-in user's location. Required fields: location_name, latitude, longitude.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location_name": { "type": "string" },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" }
+                },
+                "required": ["location_name", "latitude", "longitude"]
+              },
+              "example": { "location_name": "Dubai", "latitude": 25.2048, "longitude": 55.2708 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/home": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Fetch home dashboard",
+        "description": "Protected endpoint. Returns the home dashboard payload. Location fields are optional; if missing, the backend falls back to the saved location for the current user.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location_name": { "type": "string" },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" }
+                }
+              },
+              "example": { "location_name": "Dubai", "latitude": 25.2048, "longitude": 55.2708 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchCategory": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch categories",
+        "description": "Protected endpoint. Returns the category list for the current user.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchAdvertisement": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Fetch advertisements",
+        "description": "Protected endpoint. Returns advertisements filtered by the optional search and catalog fields. Optional fields: page, limit, category_id, sub_category_id, attribute_id, region, search, sort_by.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": { "type": "integer" },
+                  "limit": { "type": "integer" },
+                  "category_id": { "type": "integer" },
+                  "sub_category_id": { "type": "integer" },
+                  "attribute_id": { "type": "integer" },
+                  "region": { "type": "string" },
+                  "search": { "type": "string" },
+                  "sort_by": {
+                    "type": "string",
+                    "enum": ["categoryAtoZ", "categoryZtoA", "subCategoryAtoZ", "subCategoryZtoA", "distance"]
+                  }
+                }
+              },
+              "example": { "page": 1, "limit": 10, "sort_by": "distance" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchAdvertisementDetails/{advertisement_id}": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch advertisement details",
+        "description": "Protected endpoint. Returns a single advertisement and its similar offers. Path parameter: advertisement_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/AcceptLanguage" },
+          {
+            "name": "advertisement_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "Advertisement identifier."
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/report": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Report an advertisement",
+        "description": "Protected endpoint. Required fields: advertisement_id, reason_id. description is used for custom reasons and should be provided when the reason requires extra detail.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "advertisement_id": { "type": "integer" },
+                  "reason_id": { "type": "integer" },
+                  "description": { "type": "string" }
+                },
+                "required": ["advertisement_id", "reason_id"]
+              },
+              "example": { "advertisement_id": 10, "reason_id": 6, "description": "Inappropriate content" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/reportReasons": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch report reasons",
+        "description": "Protected endpoint. Returns the available report reasons.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchSubCategories": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch sub categories",
+        "description": "Protected endpoint. Optional query field: category_id. If omitted, the backend may return the default or complete sub-category set.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/AcceptLanguage" },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "Filter sub-categories by category."
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchAttributes": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch attributes",
+        "description": "Protected endpoint. Returns attribute metadata.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchRegions": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch regions",
+        "description": "Protected endpoint. Returns available regions.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchFavourites": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Fetch favourites",
+        "description": "Protected endpoint. Optional body fields: page, limit.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": { "type": "integer" },
+                  "limit": { "type": "integer" }
+                }
+              },
+              "example": { "page": 1, "limit": 10 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/fetchMyAds": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Fetch my ads",
+        "description": "Protected endpoint. Optional body fields: page, limit.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": { "type": "integer" },
+                  "limit": { "type": "integer" }
+                }
+              },
+              "example": { "page": 1, "limit": 10 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/deleteProfile": {
+      "delete": {
+        "tags": ["User"],
+        "summary": "Soft delete profile",
+        "description": "Protected endpoint. Marks the current profile as deleted.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/notifications": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Fetch notifications",
+        "description": "Protected endpoint. Optional body fields: page, limit.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": { "type": "integer" },
+                  "limit": { "type": "integer" }
+                }
+              },
+              "example": { "page": 1, "limit": 10 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/languages": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch languages",
+        "description": "Protected endpoint. Returns the supported language list.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/editProfile": {
+      "put": {
+        "tags": ["User"],
+        "summary": "Edit profile",
+        "description": "Protected endpoint. Required fields: first_name, last_name, email, country_code, phone, username.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "email": { "type": "string", "format": "email" },
+                  "country_code": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "username": { "type": "string" }
+                },
+                "required": ["first_name", "last_name", "email", "country_code", "phone", "username"]
+              },
+              "example": {
+                "first_name": "Saleh",
+                "last_name": "User",
+                "email": "user@example.com",
+                "country_code": "+91",
+                "phone": "9876543210",
+                "username": "saleh01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/aboutUs": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch about us",
+        "description": "Protected endpoint. Returns the about-us page content.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/faq": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch FAQ",
+        "description": "Protected endpoint. Returns FAQ entries.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/termsAndConditions": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch terms and conditions",
+        "description": "Protected endpoint. Returns terms and conditions content.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/privacyPolicy": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch privacy policy",
+        "description": "Protected endpoint. Returns privacy policy content.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/contactUs": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Create contact us message",
+        "description": "Protected endpoint. Required fields: first_name, last_name, email, subject, description.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "email": { "type": "string", "format": "email" },
+                  "subject": { "type": "string" },
+                  "description": { "type": "string" }
+                },
+                "required": ["first_name", "last_name", "email", "subject", "description"]
+              },
+              "example": {
+                "first_name": "Saleh",
+                "last_name": "User",
+                "email": "user@example.com",
+                "subject": "Help",
+                "description": "I need help with my order."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/createAdvertisement": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Create advertisement",
+        "description": "Protected endpoint. Uses multipart/form-data because the route can upload up to 10 media files in the media field. Required text fields: title, description, latitude, longitude, location_name, city, state, country, sub_category_id, attribute_id, price, qty. Optional text fields: additional_info, extra_info. The media field is optional.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "description", "latitude", "longitude", "location_name", "city", "state", "country", "sub_category_id", "attribute_id", "price", "qty"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" },
+                  "location_name": { "type": "string" },
+                  "city": { "type": "string" },
+                  "state": { "type": "string" },
+                  "country": { "type": "string" },
+                  "sub_category_id": { "type": "integer" },
+                  "attribute_id": { "type": "integer" },
+                  "additional_info": { "type": "string" },
+                  "extra_info": { "type": "string" },
+                  "price": { "type": "number" },
+                  "qty": { "type": "integer" },
+                  "media": {
+                    "type": "array",
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "Optional media files, up to 10 items."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/editAdvertisement": {
+      "put": {
+        "tags": ["User"],
+        "summary": "Edit advertisement",
+        "description": "Protected endpoint. Path parameter: advertisement_id. Required fields: title, description, latitude, longitude, location_name, city, state, country, sub_category_id, attribute_id, price, qty. Optional fields: additional_info, extra_info.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/AcceptLanguage" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "advertisement_id": { "type": "integer" },
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" },
+                  "location_name": { "type": "string" },
+                  "city": { "type": "string" },
+                  "state": { "type": "string" },
+                  "country": { "type": "string" },
+                  "sub_category_id": { "type": "integer" },
+                  "attribute_id": { "type": "integer" },
+                  "additional_info": { "type": "string" },
+                  "extra_info": { "type": "string" },
+                  "price": { "type": "number" },
+                  "qty": { "type": "integer" }
+                },
+                "required": ["title", "description", "latitude", "longitude", "location_name", "city", "state", "country", "sub_category_id", "attribute_id", "price", "qty"]
+              },
+              "example": {
+                "title": "Bike",
+                "description": "Good condition",
+                "latitude": 25.2048,
+                "longitude": 55.2708,
+                "location_name": "Dubai",
+                "city": "Dubai",
+                "state": "Dubai",
+                "country": "UAE",
+                "sub_category_id": 3,
+                "attribute_id": 7,
+                "price": 1000,
+                "qty": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/advertisementMedia/add": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Add advertisement media",
+        "description": "Protected endpoint. Uses multipart/form-data. Required fields: advertisement_id and a single uploaded file in the media field.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["advertisement_id", "media"],
+                "properties": {
+                  "advertisement_id": { "type": "integer" },
+                  "media": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/advertisementMedia/remove": {
+      "delete": {
+        "tags": ["User"],
+        "summary": "Remove advertisement media",
+        "description": "Protected endpoint. Required fields: advertisement_id, advertisement_data_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "advertisement_id": { "type": "integer" },
+                  "advertisement_data_id": { "type": "integer" }
+                },
+                "required": ["advertisement_id", "advertisement_data_id"]
+              },
+              "example": { "advertisement_id": 10, "advertisement_data_id": 55 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/deleteAdvertisement": {
+      "delete": {
+        "tags": ["User"],
+        "summary": "Delete advertisement",
+        "description": "Protected endpoint. Required field: advertisement_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "advertisement_id": { "type": "integer" } },
+                "required": ["advertisement_id"]
+              },
+              "example": { "advertisement_id": 10 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/cartItem": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Add or update cart item",
+        "description": "Protected endpoint. Required fields: advertisement_id, quantity.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "advertisement_id": { "type": "integer" },
+                  "quantity": { "type": "integer", "minimum": 0 }
+                },
+                "required": ["advertisement_id", "quantity"]
+              },
+              "example": { "advertisement_id": 10, "quantity": 2 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/cart": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch cart",
+        "description": "Protected endpoint. Returns the authenticated user's cart.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/payment": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Create payment",
+        "description": "Protected endpoint. Required fields: payment_type and status. If payment_type is Card, card_detail_id is required. If payment_type is UPI, upi_id is required.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_type": { "type": "string", "enum": ["COD", "UPI", "Card"] },
+                  "card_detail_id": { "type": "integer" },
+                  "upi_id": { "type": "string" },
+                  "status": { "type": "string", "enum": ["Pending", "Paid", "Failed"] }
+                },
+                "required": ["payment_type", "status"]
+              },
+              "example": { "payment_type": "Card", "card_detail_id": 22, "status": "Paid" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/order": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Create order",
+        "description": "Protected endpoint. Required fields: payment_id, address_id, tax_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_id": { "type": "integer" },
+                  "address_id": { "type": "integer" },
+                  "tax_id": { "type": "integer" }
+                },
+                "required": ["payment_id", "address_id", "tax_id"]
+              },
+              "example": { "payment_id": 44, "address_id": 12, "tax_id": 3 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/order/cancel": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Cancel order",
+        "description": "Protected endpoint. Required field: order_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "order_id": { "type": "integer" } },
+                "required": ["order_id"]
+              },
+              "example": { "order_id": 101 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/order/{order_id}": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch order details",
+        "description": "Protected endpoint. Path parameter: order_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/AcceptLanguage" },
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "Order identifier."
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/orderHistory": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Fetch order history",
+        "description": "Protected endpoint. Optional body fields: page, limit.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": { "type": "integer" },
+                  "limit": { "type": "integer" }
+                }
+              },
+              "example": { "page": 1, "limit": 10 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/address": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch addresses",
+        "description": "Protected endpoint. Returns the authenticated user's addresses.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "post": {
+        "tags": ["User"],
+        "summary": "Create address",
+        "description": "Protected endpoint. Required fields: name, address1, city, state, country, postal_code, latitude, longitude. Optional field: address2.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "address1": { "type": "string" },
+                  "address2": { "type": "string" },
+                  "city": { "type": "string" },
+                  "state": { "type": "string" },
+                  "country": { "type": "string" },
+                  "postal_code": { "type": "string" },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" }
+                },
+                "required": ["name", "address1", "city", "state", "country", "postal_code", "latitude", "longitude"]
+              },
+              "example": { "name": "Home", "address1": "Street 1", "city": "Dubai", "state": "Dubai", "country": "UAE", "postal_code": "00000", "latitude": 25.2048, "longitude": 55.2708 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "put": {
+        "tags": ["User"],
+        "summary": "Update address",
+        "description": "Protected endpoint. Required field: address_id. Optional fields: name, address1, address2, postal_code, latitude, longitude. city, state, and country are included by the current validator.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "address_id": { "type": "integer" },
+                  "name": { "type": "string" },
+                  "address1": { "type": "string" },
+                  "address2": { "type": "string" },
+                  "city": { "type": "string" },
+                  "state": { "type": "string" },
+                  "country": { "type": "string" },
+                  "postal_code": { "type": "string" },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" }
+                },
+                "required": ["address_id"]
+              },
+              "example": { "address_id": 12, "city": "Dubai", "state": "Dubai", "country": "UAE" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "delete": {
+        "tags": ["User"],
+        "summary": "Delete address",
+        "description": "Protected endpoint. Required field: address_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "address_id": { "type": "integer" } },
+                "required": ["address_id"]
+              },
+              "example": { "address_id": 12 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/card": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Create card",
+        "description": "Protected endpoint. Required fields: card_holder_name, card_type, card_number, exp_at. Optional fields: card_name, bank, is_default.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "card_name": { "type": "string" },
+                  "card_holder_name": { "type": "string" },
+                  "bank": { "type": "string" },
+                  "card_type": { "type": "string", "enum": ["credit", "debit"] },
+                  "card_number": { "type": "string" },
+                  "exp_at": { "type": "string" },
+                  "is_default": { "type": "integer", "enum": [0, 1] }
+                },
+                "required": ["card_holder_name", "card_type", "card_number", "exp_at"]
+              },
+              "example": { "card_holder_name": "Saleh User", "card_type": "debit", "card_number": "4111111111111111", "exp_at": "12/30" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "delete": {
+        "tags": ["User"],
+        "summary": "Delete card",
+        "description": "Protected endpoint. Required field: card_detail_id.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "card_detail_id": { "type": "integer" } },
+                "required": ["card_detail_id"]
+              },
+              "example": { "card_detail_id": 22 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/cards": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch cards",
+        "description": "Protected endpoint. Returns the authenticated user's saved cards.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/searchHistory": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Fetch search history",
+        "description": "Protected endpoint. Returns the authenticated user's search history.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/user/v1/wishlist": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Add or remove favourite",
+        "description": "Protected endpoint. Required field: advertisement_id. Toggling the same advertisement alternates between add and remove.",
+        "security": [{ "ApiKeyAuth": [], "TokenAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "advertisement_id": { "type": "integer" } },
+                "required": ["advertisement_id"]
+              },
+              "example": { "advertisement_id": 10 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    }
+  }
+}
